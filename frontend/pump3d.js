@@ -97,6 +97,7 @@ try {
 
   // Carcaça hidráulica: forma fechada e flange frontal, com corte translúcido para revelar o rotor.
   const casing = new THREE.Group();
+  casing.userData.zone="hidraulica";
   pump.add(casing);
   const casingShell = addMesh(casing, new THREE.SphereGeometry(1, 56, 36), materials.case, [-1.72, 0, 0]);
   casingShell.scale.set(1.2, 0.97, 0.97);
@@ -158,20 +159,20 @@ try {
   scene.add(floor);
 
   const baseMaterials = new Map();
-  for (const group of Object.values(zones)) {
+  for (const group of [...Object.values(zones), casing]) {
     group.traverse(object => {
       if (!object.isMesh) return;
       object.userData.baseMaterial = object.material;
       baseMaterials.set(object, object.material);
     });
   }
-  const labelFor = { motor: "Motor elétrico", mancal: "Mancal", rotor: "Rotor", impulsor: "Impulsor" };
+  const labelFor = { motor: "Motor elétrico", mancal: "Mancal", rotor: "Rotor", impulsor: "Impulsor", hidraulica: "Carcaça hidráulica" };
   const active = new Set();
   let hovered = null;
   function repaintZones() {
     for (const [object, original] of baseMaterials) {
       const zone = object.userData.zone;
-      const isActive = active.has(zone);
+      const isActive = active.has(zone) || (zone === "hidraulica" && (active.has("rotor") || active.has("impulsor")));
       const isHovered = hovered === zone;
       if (!isActive && !isHovered) {
         object.material = original;
@@ -182,7 +183,10 @@ try {
         if (object.userData.highlightMaterial.emissive) object.userData.highlightMaterial.emissive.set(0x6b1010);
       }
       const highlighted = object.userData.highlightMaterial;
-      if (highlighted.emissive) highlighted.emissive.set(isActive ? 0x9d0808 : 0x0b5669);
+      highlighted.color.copy(isActive ? new THREE.Color(0xe33434) : original.color);
+      highlighted.metalness = isActive ? 0.12 : original.metalness;
+      if (highlighted.emissive) {highlighted.emissive.set(isActive ? 0x730c0c : 0x0b5669);highlighted.emissiveIntensity=isActive ? 0.7 : 0.3;}
+      if(zone === "hidraulica") highlighted.opacity=isActive ? 0.8 : original.opacity;
       object.material = highlighted;
     }
   }
@@ -224,6 +228,16 @@ try {
     controls.autoRotate = !controls.autoRotate;
     autoButton.textContent = controls.autoRotate ? "Pausar giro" : "Retomar giro";
     autoButton.setAttribute("aria-pressed", String(controls.autoRotate));
+  });
+  window.addEventListener("pump-zone-focus",event=>{
+    const zone=event.detail;
+    if(!zones[zone])return;
+    controls.autoRotate=false;
+    autoButton.textContent="Retomar giro";
+    autoButton.setAttribute("aria-pressed","false");
+    const x=zone === "motor" ? 1.4 : zone === "mancal" ? -0.5 : -1.7;
+    controls.target.set(x,0,0);camera.position.set(x-1.5,2,6);controls.update();
+    status.textContent=labelFor[zone]+" · região associada ao aviso";
   });
   const resize = new ResizeObserver(() => {
     const width = host.clientWidth;

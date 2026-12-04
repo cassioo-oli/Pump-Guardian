@@ -155,6 +155,8 @@ machineSelect.addEventListener("change", machineChanged);
 // ---------------------------------------------------------------------------
 function clearPanel(message) {
   replay.sim = null;
+  $("#pump-zone-actions").replaceChildren();
+  $("#pump-all-alerts").textContent="Todos os avisos →";
   $("#replay-moment").textContent = machineSelect.value ? "Preparando a simulação" : "Selecione uma bomba";
   $("#replay-sub").textContent = message;
   $("#health-status").textContent = message;
@@ -215,10 +217,9 @@ function renderMoment() {
   const timeline = replay.sim.timeline;
   const point = timeline[replay.index];
   const instant = momentEnd(point);
-  // Nota: a última hora com a bomba ligada até este instante.
-  let scored = point;
-  for (let i = replay.index; i >= 0 && scored.nota === null; i--) scored = timeline[i];
-  const level = scoreLevel(scored.nota);
+  const scored = point;
+  const score = point.operando && typeof point.nota === "number" && Number.isFinite(point.nota) ? Math.max(0,Math.min(100,point.nota)) : null;
+  const level = scoreLevel(score);
   const isEnd = replay.index === timeline.length - 1;
   $("#replay-moment").textContent = (isEnd ? "Fim do histórico · " : "Simulando · ") +
     new Date(point.hora).toLocaleDateString("pt-BR", {weekday: "short", day: "2-digit", month: "2-digit"}) +
@@ -226,13 +227,12 @@ function renderMoment() {
   $("#replay-sub").textContent = point.operando
     ? "O sistema só conhece as leituras até este momento."
     : "Bomba desligada (ou sem leituras) nesta hora: nenhuma regra roda.";
-  $("#health-score").innerHTML = (scored.nota ?? "—") + " <small>/ 100</small>";
+  $("#health-score").innerHTML = (score === null ? "—" : score.toLocaleString("pt-BR",{maximumFractionDigits:1})) + " <small>/ 100</small>";
   $("#health-score").className = "score " + level.cls;
-  $("#score-label").textContent = level.text;
+  $("#score-label").textContent = score === null ? "Sem avaliação nesta hora" : level.text;
   $("#score-label").className = "score-label " + level.cls;
-  $("#health-status").textContent = scored === point
-    ? "Nota calculada com as leituras desta hora."
-    : "Nota da última hora com a bomba ligada (" + fmtTime(scored.hora) + ").";
+  $("#health-status").textContent = score === null ? "Bomba parada ou sem dados suficientes nesta hora." : "Nota de saúde em pontos, de 0 a 100.";
+
 
   const active = activeAlertsAt(instant);
   renderActiveAlerts(active, instant);
@@ -240,6 +240,17 @@ function renderMoment() {
   window.pumpHealthAlerts = active;
   window.dispatchEvent(new CustomEvent("pump-health-updated", {detail: active}));
   $("#active-zones").textContent = active.length ? active.map(a => a.regra + " " + a.nome).join(" · ") : "Nenhuma região em alerta.";
+  const zoneActions = $("#pump-zone-actions");
+  zoneActions.replaceChildren();
+  const names = {motor:"Motor",mancal:"Mancal",rotor:"Rotor / hidráulica",impulsor:"Impulsor / hidráulica"};
+  for (const zone of [...new Set(active.map(a=>a.zona))]) {
+    const chip = el("button","zone-focus","◎ " + (names[zone] || zone));
+    chip.type="button";
+    chip.title=active.filter(a=>a.zona===zone).map(a=>a.nome).join(" · ");
+    chip.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("pump-zone-focus",{detail:zone})));
+    zoneActions.append(chip);
+  }
+  $("#pump-all-alerts").textContent="Todos os avisos ("+replay.sim.alertas.length+") →";
   updateBanner(active);
   scheduleProjection(instant, active);
 }
@@ -608,3 +619,5 @@ $("#calculate-baseline").addEventListener("click", loadBaseline);
 
 loadRules();
 refreshHistory();
+
+$("#pump-all-alerts").addEventListener("click",()=>{stopReplay();$("#tab-avisos").click();});
