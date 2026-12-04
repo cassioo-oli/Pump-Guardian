@@ -4,7 +4,7 @@ Protótipo para o **Desafio SESI – Saúde da Bomba pelos Dados (HIGRA)**. O si
 
 ## Como rodar
 
-No Windows, dê dois cliques em **Abrir Pump Guardian.cmd**. Na primeira vez, ele encontra o Python (3.10 ou superior), cria a pasta `.venv` e instala as dependências. Depois escolhe uma porta livre e abre o navegador. Mantenha a janela aberta durante o uso.
+No Windows, dê dois cliques em **Abrir Pump Guardian.cmd**. O iniciador procura Python 3.10 ou superior na `.venv`, nos comandos `py`/`python` e, quando disponível, na instalação local do Codex. Confere o openpyxl em cada abertura; se precisar instalar dependências, usa uma `.venv` do projeto. Depois escolhe uma porta livre e abre o navegador. Mantenha a janela aberta durante o uso.
 
 Manualmente, na raiz do projeto:
 
