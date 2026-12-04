@@ -1,0 +1,6 @@
+{
+  "git.enabled": true,
+  "files.exclude": { "**/__pycache__": true },
+  "search.exclude": { "**/.venv": true, "frontend/vendor": true },
+  "files.encoding": "utf8"
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102f37"><title>Pump Guardian | Aviso antes do alarme</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="interface.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script><script src="app.js" defer></script><script src="history.js" defer></script><script type="module" src="pump3d.js"></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#inicio" aria-label="Pump Guardian, projeto HIGRA e SENAI — início"><span class="partner-logos"><img src="assets/higra-logo.png" alt="HIGRA"><img src="assets/senai-logo.png" alt="SENAI"></span><span><strong>Pump Guardian</strong><small>Monitoramento de bombas</small></span></a><label class="machine-picker">Bomba selecionada<select id="machine" name="maquina"><option value="" selected>Selecione uma bomba…</option></select></label></header>
+<aside id="health-alert" class="health-alert" role="alert" aria-live="assertive" hidden><span class="alert-mark" aria-hidden="true">!</span><div class="alert-copy"><strong id="health-alert-title">Aviso antecipado</strong><span id="health-alert-detail"></span></div><button type="button" id="health-alert-go" class="alert-action">Ver no painel</button><button type="button" id="health-alert-dismiss" class="alert-dismiss" aria-label="Dispensar aviso">×</button></aside>
+<main>
+<nav class="tabs" role="tablist" aria-label="Seções do Pump Guardian">
+<button class="tab active" id="tab-inicio" role="tab" aria-selected="true" aria-controls="painel-inicio" data-panel="painel-inicio">Início</button>
+<button class="tab" id="tab-saude" role="tab" aria-selected="false" aria-controls="painel-saude" data-panel="painel-saude">Painel da bomba</button>
+<button class="tab" id="tab-avisos" role="tab" aria-selected="false" aria-controls="painel-avisos" data-panel="painel-avisos">Alertas</button>
+<button class="tab" id="tab-regras" role="tab" aria-selected="false" aria-controls="painel-regras" data-panel="painel-regras">Referência e regras</button>
+<button class="tab" id="tab-dados" role="tab" aria-selected="false" aria-controls="painel-dados" data-panel="painel-dados">Dados</button>
+</nav>
+
+<section id="painel-inicio" class="panel active" role="tabpanel" aria-labelledby="tab-inicio">
+<div class="hero">
+  <div class="hero-content"><p class="eyebrow">HIGRA / SENAI · Pump Guardian</p>
+    <h1>Entenda os sinais.<br><span>Cuide da bomba.</span></h1>
+    <p class="hero-copy">Transforme as leituras da bomba em avisos claros para orientar a manutenção.</p>
+    <div class="hero-actions"><button class="primary" data-go="painel-dados">Importar leituras <span aria-hidden="true">↗</span></button><button class="secondary" data-go="painel-saude">Abrir painel →</button></div>
+    <p class="hero-footnote">CSV ou Excel · Referência por bomba · Simulação do histórico</p>
+  </div>
+</div>
+<div class="section-heading"><h2>Do arquivo à decisão.</h2><span class="muted">Três passos para começar</span></div>
+<div class="steps">
+  <button data-go="painel-dados"><b>01 / IMPORTAR</b><h3>Traga as leituras <span>↗</span></h3><p>Envie o relatório operacional da bomba.</p></button>
+  <button data-go="painel-regras"><b>02 / COMPARAR</b><h3>Defina a referência <span>↗</span></h3><p>Escolha um período de funcionamento normal.</p></button>
+  <button data-go="painel-saude"><b>03 / ACOMPANHAR</b><h3>Veja onde agir <span>↗</span></h3><p>Consulte a condição e os avisos encontrados.</p></button>
+</div><p class="discreet-note">Os avisos orientam uma inspeção. A confirmação da falha depende da avaliação da equipe.</p>
+</section>
+
+<section id="painel-saude" class="panel" role="tabpanel" aria-labelledby="tab-saude" hidden>
+<div class="page-heading"><p class="eyebrow">Visão do operador</p><h1>Painel da bomba</h1><p>Condição, avisos e região da bomba em uma única visão.</p></div>
+<div class="card replay-card"><div class="replay-head"><div><p class="eyebrow">Simulação com a planilha</p><h2 id="replay-moment">Selecione uma bomba</h2><p id="replay-sub" class="muted small">Avance pelo histórico e acompanhe os avisos.</p></div><div class="replay-controls"><button type="button" id="replay-play" class="primary" disabled>▶ Simular o mês</button><label class="small">Velocidade<select id="replay-speed"><option value="6">1 dia / 4 s</option><option value="24" selected>1 dia / 1 s</option><option value="72">3 dias / 1 s</option></select></label><button type="button" id="replay-end" disabled>Ir para o fim</button></div></div>
+<details class="reference-settings"><summary>Ajustar período de referência</summary><form id="period-form" class="period-form"><span class="period-label">Período normal da bomba</span><label for="period-start">De</label><input id="period-start" type="date" required><label for="period-end">Até</label><input id="period-end" type="date" required><button type="submit" class="primary">Usar e recalcular</button><button type="button" id="period-default">Voltar ao padrão</button><span id="period-status" class="small muted" role="status"></span></form></details>
+<input id="replay-slider" type="range" min="0" max="0" value="0" step="1" disabled aria-label="Momento da simulação">
+<div id="replay-jumps" class="replay-jumps" aria-label="Ir para um aviso"></div></div>
+
+<div class="dash-grid">
+<article class="card status-card" id="status-card"><div class="card-top"><div><p class="eyebrow">Nota de saúde</p><h2>Condição agora</h2></div></div>
+<div class="score-row"><div id="health-score" class="score">— <small>/ 100</small></div><div id="score-label" class="score-label"></div></div>
+<p id="health-status" class="muted small" role="status">Selecione uma bomba no cabeçalho.</p>
+<h3 class="block-title">Avisos antecipados ativos</h3><div id="active-alerts" class="active-alerts"><p class="muted">Nenhum aviso ativo.</p></div>
+<details class="score-breakdown"><summary>Entender os descontos da nota</summary><ul id="score-reasons" class="score-reasons"><li class="muted">Nada: todos os sinais dentro do normal.</li></ul>
+<button id="calculate-health" hidden disabled>Atualizar</button><p id="health-formula" class="small muted"></p></details></article>
+<article class="card pump-card"><div class="card-top"><div><p class="eyebrow">Bomba submersa Higra</p><h2>Onde olhar</h2></div><span class="legend-dot"></span></div><div class="pump-viewer" id="pump-viewer"><canvas id="pump-canvas" tabindex="0" aria-label="Modelo 3D interativo de bomba submersa Higra. Arraste para girar e use a roda para aproximar."></canvas><img class="pump-fallback" src="assets/higra-bomba-referencia.png" alt="Foto de referência da bomba submersa azul da Higra" hidden><div class="viewer-status" id="viewer-status" aria-live="polite">Selecione uma bomba para consultar os avisos.</div><div class="viewer-toolbar"><button type="button" id="view-reset" aria-label="Restaurar vista inicial">Restaurar vista</button><button type="button" id="view-auto" aria-pressed="true">Pausar giro</button><button type="button" id="view-front">Vista frontal</button></div></div><div class="pump-legend"><span><i class="legend-blue"></i>Conjunto da bomba</span><span><i class="legend-red"></i>Região do aviso ativo</span><span id="active-zones" aria-live="polite"></span></div><details class="model-note"><summary>Sobre a visualização</summary><p class="small muted">Reconstrução aproximada a partir da <a href="https://higra.com.br/bomba-submersa/" target="_blank" rel="noreferrer">foto da bomba submersa da Higra</a>. O destaque vermelho orienta a inspeção; não localiza o defeito.</p></details></article>
+</div>
+
+
+</section>
+
+<section id="painel-avisos" class="panel" role="tabpanel" aria-labelledby="tab-avisos" hidden>
+<div class="page-heading"><p class="eyebrow">Na sequência dos dias</p><h1>Alertas encontrados</h1><p>Possíveis problemas que as regras encontraram nas leituras, do primeiro ao último.</p></div>
+<p id="evaluation-status" role="status" class="muted"></p>
+<div id="alert-list" class="alert-list"></div>
+<details class="card details"><summary>Consultar todos os alertas em tabela</summary><div class="scroll"><table id="alerts-table"></table></div></details>
+</section>
+
+<section id="painel-regras" class="panel" role="tabpanel" aria-labelledby="tab-regras" hidden>
+<div class="page-heading"><p class="eyebrow">Entregas 1 e 2</p><h1>Regras e normal da bomba</h1><p>Toda regra compara com o normal, olha uma janela de tempo e exige persistência.</p></div>
+<div class="card"><div class="card-top"><div><p class="eyebrow">Entrega 2</p><h2>Regras</h2></div><span class="pill">SE … POR … ENTÃO</span></div><div class="scroll tall"><table id="rules-table"></table></div>
+<details class="formula details"><summary>Como a nota é calculada</summary><pre id="formula-text">Nota = 100
+     − desconto de cada sinal fora da faixa normal (peso × desvio ÷ variação, até 3 × peso)
+     − desconto de cada regra ativa (tabela acima)
+     limitada entre 0 e 100</pre>
+<p><strong>Exemplo no papel:</strong> mancal radial normal às 14 h = 38,9 °C, variação normal = 3,6 °C. Média da hora = 46,1 °C → desvio 7,2 °C → 7,2 ÷ 3,6 = 2 → peso 10 → desconto 20 pontos. Se a regra R3 estiver ativa, tira mais 20: nota = 100 − 20 − 20 = 60.</p>
+<p><strong>Quando o aviso apaga?</strong> Cavitação: 30 min sem a condição. Elétrico: 1 h. Mancal e rotor: 6 h seguidas sem a condição.</p>
+<p><strong>Bomba desligada</strong> (rotação 0): nenhuma regra roda e a hora não recebe nota. <strong>Sensor travado</strong> (mesmo valor por 30 leituras seguidas): o sinal sai do cálculo até voltar a variar. <strong>Pico isolado</strong>: a mediana de 5 min e as médias de 15 min a 24 h ignoram uma leitura só; ela também sai da média da hora. <strong>Falta de linhas</strong>: nada é inventado; janelas curtas recomeçam depois do buraco.</p></details></div>
+<div class="card"><div class="card-top"><div><p class="eyebrow">Entrega 1</p><h2>O normal da bomba</h2></div></div><p class="muted">Escolha os dias em que a bomba se comportou normal. Primeiro veja a tabela; se fizer sentido, use como normal.</p><div class="filters"><label for="baseline-start">De</label><input id="baseline-start" type="date"><label for="baseline-end">Até</label><input id="baseline-end" type="date"><button id="calculate-baseline" type="button">Ver o normal deste período</button><button id="use-baseline" type="button" class="primary">Usar como normal</button></div><p id="baseline-status" role="status" class="muted"></p><div class="scroll tall"><table id="baseline-table"></table></div><p id="baseline-notes" class="small muted"></p></div>
+</section>
+
+<section id="painel-dados" class="panel" role="tabpanel" aria-labelledby="tab-dados" hidden>
+<div class="page-heading"><p class="eyebrow">Importar e consultar</p><h1>Dados da bomba</h1><p>Envie a planilha do desafio (aba Relatório Operacional).</p></div>
+<div class="card upload-card"><div><p class="eyebrow">Novo relatório</p><h2>Importar leituras</h2><p class="muted">Aceita CSV ou Excel (.xlsx) · até 25 MB. O arquivo deve conter as colunas Data e Máquina.</p></div><form id="upload-form"><label for="file">Selecione o relatório operacional</label><input id="file" type="file" accept=".csv,.xlsx" required><button class="primary">Conferir e importar</button></form><p id="status" role="status" class="muted"></p><section id="preview-section" class="preview" hidden><h3>Prévia do arquivo</h3><p id="summary" class="muted"></p><div class="scroll"><table></table></div></section></div>
+<div class="card"><div class="card-top"><div><p class="eyebrow">Registros salvos</p><h2>Histórico de leituras</h2></div></div><form id="filters" class="filters"><label for="start">De</label><input id="start" type="date" name="inicio"><label for="end">Até</label><input id="end" type="date" name="fim"><button>Consultar</button></form><p id="history-status" role="status" class="muted"></p><div class="scroll"><table id="saved-readings"></table></div><div class="pager"><button id="previous" type="button" disabled>Anterior</button><button id="next" type="button" disabled>Próxima</button></div></div>
+<details class="card details"><summary>Consultar notas por dia</summary><div class="scroll"><table id="daily-table"></table></div></details>
+<details class="card details" id="imports-section" hidden><summary>Últimos arquivos importados</summary><div class="scroll"><table id="imports"></table></div></details>
+</section>
+<div id="alert-modal" class="modal-backdrop" hidden><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message">
+<div class="modal-head"><span class="modal-icon" aria-hidden="true">!</span><div><p class="eyebrow" id="modal-count">Possível problema</p><h2 id="modal-title">—</h2></div></div>
+<p class="modal-when" id="modal-when"></p><p class="modal-message" id="modal-message"></p>
+<dl class="alert-facts" id="modal-facts"></dl>
+<div class="modal-actions"><button type="button" id="modal-close">Fechar</button><button type="button" id="modal-next" class="primary">Continuar simulação ▶</button></div></div></div>
+<footer><span>Pump Guardian</span><span>Protótipo de apoio à manutenção · Dados demonstrativos do desafio Higra</span></footer>
+</main>
+</body></html>
