@@ -45,7 +45,10 @@ if errorlevel 1 goto falha
 
 :executar
 echo Iniciando Pump Guardian...
-%RUN_PY% -u "%~dp0backend\server.py" --abrir %*
+rem O npm mostra o link. O duplo clique tambem abre o navegador.
+set "MODO=--abrir"
+if /I "%~1"=="--dev" set "MODO="
+%RUN_PY% -u "%~dp0backend\server.py" %MODO% %*
 if errorlevel 1 goto falha
 exit /b 0
 
@@ -57,5 +60,5 @@ goto falha
 :falha
 echo.
 echo Nao foi possivel iniciar. A mensagem do erro esta acima.
-if /I not "%~1"=="--teste" pause
+if "%~1"=="" pause
 exit /b 1

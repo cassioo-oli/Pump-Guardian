@@ -37,7 +37,9 @@ def records(data, extension):
             raise ValueError("Exporte o CSV como UTF-8.")
         first = source.splitlines()[0] if source.splitlines() else ""
         delimiter = max([";", ",", "\t"], key=first.count)
-        yield from csv.reader(StringIO(source, newline=""), delimiter=delimiter, strict=True)
+        yield from csv.reader(
+            StringIO(source, newline=""), delimiter=delimiter, strict=True
+        )
 
 
 def preview(data, extension):
@@ -58,7 +60,10 @@ def preview(data, extension):
                 continue
             if len(row) != len(headers):
                 raise ValueError(f"Registro {line} tem quantidade incorreta de campos.")
-            if any(row[i] is None or not str(row[i]).strip() for i in (machine_idx, date_idx)):
+            if any(
+                row[i] is None or not str(row[i]).strip()
+                for i in (machine_idx, date_idx)
+            ):
                 raise ValueError(f"Registro {line} sem Data ou Máquina.")
             machines.add(str(row[machine_idx]).strip())
             count += 1
@@ -66,7 +71,9 @@ def preview(data, extension):
                 sample.append(list(row))
         if not count:
             raise ValueError("O arquivo contém apenas o cabeçalho.")
-        return dict(headers=headers, rows=sample, count=count, machines=sorted(machines))
+        return dict(
+            headers=headers, rows=sample, count=count, machines=sorted(machines)
+        )
     finally:
         rows.close()
 
@@ -81,10 +88,19 @@ def events_from(data, extension):
             return []
         rows = book["Eventos"].iter_rows(values_only=True)
         headers = [str(v or "").strip().lower() for v in next(rows, [])]
+
         def col(*names):
-            return next((i for i, h in enumerate(headers) if any(n in h for n in names)), None)
-        idx = dict(id=col("evento"), inicio=col("início", "inicio"), fim=col("fim"),
-                   tipo=col("tipo"), alarme=col("alarme"))
+            return next(
+                (i for i, h in enumerate(headers) if any(n in h for n in names)), None
+            )
+
+        idx = dict(
+            id=col("evento"),
+            inicio=col("início", "inicio"),
+            fim=col("fim"),
+            tipo=col("tipo"),
+            alarme=col("alarme"),
+        )
         if None in (idx["id"], idx["inicio"], idx["fim"], idx["tipo"]):
             return []
         found = []
@@ -97,12 +113,18 @@ def events_from(data, extension):
             if kind is None:
                 continue
             try:
-                found.append(dict(
-                    id=code, tipo=kind, nome=str(row[idx["tipo"]]).strip(),
-                    inicio=database.timestamp(row[idx["inicio"]]),
-                    fim=database.timestamp(row[idx["fim"]]),
-                    alarme=database.timestamp(row[idx["alarme"]])
-                    if idx["alarme"] is not None and row[idx["alarme"]] else None))
+                found.append(
+                    dict(
+                        id=code,
+                        tipo=kind,
+                        nome=str(row[idx["tipo"]]).strip(),
+                        inicio=database.timestamp(row[idx["inicio"]]),
+                        fim=database.timestamp(row[idx["fim"]]),
+                        alarme=database.timestamp(row[idx["alarme"]])
+                        if idx["alarme"] is not None and row[idx["alarme"]]
+                        else None,
+                    )
+                )
             except ValueError:
                 continue
         return found
@@ -127,12 +149,16 @@ class Handler(SimpleHTTPRequestHandler):
             if body.get("padrao"):
                 result = event_evaluation.reset_reference(machine)
             else:
-                result = event_evaluation.set_reference(machine, body.get("inicio"), body.get("fim"))
+                result = event_evaluation.set_reference(
+                    machine, body.get("inicio"), body.get("fim")
+                )
             self.respond_json(result)
         except (ValueError, json.JSONDecodeError) as exc:
             self.respond_json({"error": str(exc) or "Pedido inválido."}, 400)
         except sqlite3.Error:
-            self.respond_json({"error": "Falha ao salvar no banco. Tente novamente."}, 503)
+            self.respond_json(
+                {"error": "Falha ao salvar no banco. Tente novamente."}, 503
+            )
 
     def respond_json(self, result, status=200):
         body = json.dumps(result, default=str).encode()
@@ -162,8 +188,13 @@ class Handler(SimpleHTTPRequestHandler):
                 machine = params.get("maquina", [""])[0]
                 if not machine:
                     raise ValueError("Selecione uma bomba para calcular a referência.")
-                self.respond_json(event_evaluation.reference_table(machine,
-                    params.get("inicio", [None])[0], params.get("fim", [None])[0]))
+                self.respond_json(
+                    event_evaluation.reference_table(
+                        machine,
+                        params.get("inicio", [None])[0],
+                        params.get("fim", [None])[0],
+                    )
+                )
             elif url.path == "/api/avaliacao-eventos":
                 machine = parse_qs(url.query).get("maquina", [""])[0]
                 if not machine:
@@ -172,25 +203,37 @@ class Handler(SimpleHTTPRequestHandler):
             elif url.path == "/api/saude":
                 machine = parse_qs(url.query).get("maquina", [""])[0]
                 if not machine:
-                    raise ValueError("Selecione uma bomba para calcular a nota de saúde.")
+                    raise ValueError(
+                        "Selecione uma bomba para calcular a nota de saúde."
+                    )
                 moment = parse_qs(url.query).get("em", [None])[0]
                 if moment:
-                    moment = datetime.fromisoformat(moment).isoformat(timespec="minutes")
+                    moment = datetime.fromisoformat(moment).isoformat(
+                        timespec="minutes"
+                    )
                 self.respond_json(event_evaluation.health_score(machine, moment))
             elif url.path in ("/api/saude/historico", "/api/saude-historico"):
                 params = parse_qs(url.query)
                 machine = params.get("maquina", [""])[0]
                 if not machine:
-                    raise ValueError("Selecione uma bomba para consultar a evolução da saúde.")
-                self.respond_json(event_evaluation.health_history(
-                    machine, params.get("inicio", [None])[0], params.get("fim", [None])[0]
-                ))
+                    raise ValueError(
+                        "Selecione uma bomba para consultar a evolução da saúde."
+                    )
+                self.respond_json(
+                    event_evaluation.health_history(
+                        machine,
+                        params.get("inicio", [None])[0],
+                        params.get("fim", [None])[0],
+                    )
+                )
             else:
                 super().do_GET()
         except ValueError as exc:
             self.respond_json({"error": str(exc)}, 400)
         except sqlite3.Error:
-            self.respond_json({"error": "Falha ao consultar o banco. Tente novamente."}, 503)
+            self.respond_json(
+                {"error": "Falha ao consultar o banco. Tente novamente."}, 503
+            )
 
     def do_POST(self):
         if self.path == "/api/referencia":
@@ -210,7 +253,9 @@ class Handler(SimpleHTTPRequestHandler):
             if len(raw) != size:
                 raise ValueError("Upload incompleto. Envie o arquivo novamente.")
             result = preview(raw, extension)
-            name = unquote(self.headers.get("X-Nome-Arquivo", "arquivo." + extension))[:255]
+            name = unquote(self.headers.get("X-Nome-Arquivo", "arquivo." + extension))[
+                :255
+            ]
             rows = records(raw, extension)
             try:
                 result.update(database.save_import(raw, name, rows))
@@ -224,11 +269,20 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, csv.Error) as exc:
             status, result = 400, {"error": str(exc)}
         except (BadZipFile, KeyError, OSError):
-            status, result = 400, {"error": "Arquivo inválido. Confira o formato e exporte novamente."}
+            status, result = (
+                400,
+                {"error": "Arquivo inválido. Confira o formato e exporte novamente."},
+            )
         except sqlite3.Error:
-            status, result = 503, {"error": "Falha ao salvar no banco. Tente novamente."}
+            status, result = (
+                503,
+                {"error": "Falha ao salvar no banco. Tente novamente."},
+            )
         except Exception:
-            status, result = 422, {"error": "Arquivo ilegível. Confira se ele abre no Excel."}
+            status, result = (
+                422,
+                {"error": "Arquivo ilegível. Confira se ele abre no Excel."},
+            )
         body = json.dumps(result, default=str).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -246,7 +300,8 @@ import webbrowser
 def iniciar():
     testar = "--teste" in sys.argv
     abrir = "--abrir" in sys.argv
-    porta = 0 if abrir or testar else 8000
+    # A porta livre é atribuída antes de exibir o link no CMD.
+    porta = 0 if abrir or testar or "--dev" in sys.argv else 8000
     with ThreadingHTTPServer(("127.0.0.1", porta), Handler) as servidor:
         url = f"http://127.0.0.1:{servidor.server_port}/"
         thread = Thread(target=servidor.serve_forever, daemon=True)
@@ -256,12 +311,16 @@ def iniciar():
             try:
                 conexao.request("GET", "/")
                 resposta = conexao.getresponse()
-                if resposta.status != 200 or b"Importar leituras" not in resposta.read():
+                if resposta.status != 200 or b'id="upload-form"' not in resposta.read():
                     raise RuntimeError("A tela de importação não foi encontrada.")
                 if testar:
                     arquivo = "Data;Máquina\n01/06/2026 00:00;bomba1".encode()
-                    conexao.request("POST", "/api/importar", body=arquivo,
-                                    headers={"X-Formato": "csv"})
+                    conexao.request(
+                        "POST",
+                        "/api/importar",
+                        body=arquivo,
+                        headers={"X-Formato": "csv"},
+                    )
                     resposta = conexao.getresponse()
                     if resposta.status != 200 or json.load(resposta)["count"] != 1:
                         raise RuntimeError("Falha ao verificar o envio de CSV.")
@@ -284,6 +343,7 @@ def iniciar():
 if __name__ == "__main__":
     if "--teste" in sys.argv:
         from tempfile import TemporaryDirectory
+
         with TemporaryDirectory() as folder:
             database.DB_PATH = Path(folder) / "teste.db"
             iniciar()

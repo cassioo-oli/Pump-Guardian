@@ -1,0 +1,7 @@
+{
+  "name": "pump-guardian",
+  "private": true,
+  "scripts": {
+    "dev": "call \"Abrir Pump Guardian.cmd\" --dev"
+  }
+}

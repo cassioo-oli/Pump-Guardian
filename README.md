@@ -4,7 +4,23 @@ Protótipo para o **Desafio SESI – Saúde da Bomba pelos Dados (HIGRA)**. O si
 
 ## Como rodar
 
-No Windows, dê dois cliques em **Abrir Pump Guardian.cmd**. O iniciador procura Python 3.10 ou superior na `.venv`, nos comandos `py`/`python` e, quando disponível, na instalação local do Codex. Confere o openpyxl em cada abertura; se precisar instalar dependências, usa uma `.venv` do projeto. Depois escolhe uma porta livre e abre o navegador. Mantenha a janela aberta durante o uso.
+No terminal **PowerShell** do VS Code, execute:
+
+```powershell
+Set-Location 'C:\Users\cassi\Documents\Codex\Pump-Guardian'
+npm.cmd run dev
+```
+
+No **Prompt de Comando (CMD)**, execute:
+
+```cmd
+cd /d "C:\Users\cassi\Documents\Codex\Pump-Guardian"
+npm run dev
+```
+
+Requer Node.js com npm e Python 3.10 ou superior. O comando prepara o suporte ao Excel se necessário e mostra o endereço local depois de verificar a página. Abra o link exibido e mantenha o terminal aberto. A porta pode mudar a cada execução. Use **Ctrl+C** para encerrar.
+
+Como alternativa, dê dois cliques em **Abrir Pump Guardian.cmd**. O iniciador procura Python 3.10 ou superior na `.venv`, nos comandos `py`/`python` e, quando disponível, na instalação local do Codex. Confere o openpyxl em cada abertura; se precisar instalar dependências, usa uma `.venv` do projeto. Depois escolhe uma porta livre e abre o navegador. Mantenha a janela aberta durante o uso.
 
 Manualmente, na raiz do projeto:
 
